@@ -333,6 +333,10 @@ html[data-theme="glass"] .credit{border-top-color:rgba(255,255,255,.6)}
 .dialog-bg.show{display:grid}
 .dialog{background:var(--card);border-radius:14px;padding:20px;max-width:360px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.12)}
 .dialog p{margin:0 0 16px;line-height:1.6;font-size:15px}
+.danger-link{border:0;background:none;color:#b4544c;font-size:12.5px;text-decoration:underline;padding:4px 0;margin-top:12px;display:block}
+.danger{border:0;background:#c0544a;color:#fff;border-radius:9px;padding:10px 14px;font-size:14px;font-weight:500}
+.danger:disabled{opacity:.35}
+.dialog .wd-h{font-weight:700;font-size:16px;margin-bottom:8px}
 .dialog .btn-row{justify-content:flex-end}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:all .25s;z-index:80;white-space:nowrap}
 .toast.show{opacity:1;transform:translateX(-50%)}
@@ -571,6 +575,16 @@ const Cloud = {
     this.user = null; this.status = 'off'; this.setMeta({});
     refreshSyncUI(); toast('로그아웃했어요 · 이 기기의 내용은 그대로 남아 있어요');
   },
+  async deleteAccount(){
+    if (!this.client || !this.user) return;
+    clearTimeout(this.pushTimer); this.pending = false;
+    const { error } = await this.client.rpc('delete_my_account');
+    if (error){ toast('탈퇴하지 못했어요. 잠시 뒤 다시 해 주세요'); return; }
+    this.user = null; this.status = 'off'; this.setMeta({});
+    try { await this.client.auth.signOut({scope:'local'}); } catch(e){}
+    state.years = {}; Store.save(state); render(); closeSheet();
+    choiceDialog('탈퇴가 완료됐어요.\n계정과 저장된 내용, 이 기기의 내용까지 모두 지웠어요.\n\n구글 계정의 ‘서드 파티 연결’에서 81 Loop 연결도 해제할 수 있어요.', [{label:'확인', primary:true, fn:() => {}}]);
+  },
   async fetchRemote(){
     const { data, error } = await this.client.from('mandalart_data').select('data, updated_at').eq('user_id', this.user.id).maybeSingle();
     if (error) throw error;
@@ -650,7 +664,26 @@ function renderSyncBox(){
   return [h('p', {class:'note'}, msg),
     h('div', {class:'btn-row'},
       h('button', {type:'button', class:'ghost', onclick:() => Cloud.pull().then(() => toast('최신 내용을 확인했어요'))}, '🔄 지금 동기화'),
-      h('button', {type:'button', class:'ghost', onclick:() => confirmDialog('로그아웃할까요?\n이 기기의 내용은 그대로 남아 있어요.', () => Cloud.logout())}, '로그아웃'))];
+      h('button', {type:'button', class:'ghost', onclick:() => confirmDialog('로그아웃할까요?\n이 기기의 내용은 그대로 남아 있어요.', () => Cloud.logout())}, '로그아웃')),
+    h('button', {type:'button', class:'danger-link', onclick:withdrawDialog}, '탈퇴하기')];
+}
+function withdrawDialog(){
+  const d = $('#dialog'); d.innerHTML = '';
+  const close = () => $('#dialogBg').classList.remove('show');
+  const go = h('button', {type:'button', class:'danger', disabled:true, onclick:async () => {
+    go.disabled = true; go.textContent = '탈퇴하는 중…';
+    await Cloud.deleteAccount();
+    if (Cloud.user){ go.disabled = false; go.textContent = '탈퇴하기'; }
+  }}, '탈퇴하기');
+  const input = h('input', {class:'field', placeholder:'탈퇴', autocomplete:'off',
+    oninput:e => { go.disabled = e.target.value.trim() !== '탈퇴'; }});
+  d.append(
+    h('div', {class:'wd-h'}, '정말 탈퇴할까요?'),
+    h('p', {style:'white-space:pre-line;font-size:14px'}, '계정과 저장된 모든 만다라트·결산 내용이 지워지고, 되돌릴 수 없어요.\n이 기기에 있는 내용도 함께 지워져요. 보관하려면 먼저 백업 → 파일로 저장을 해 주세요.\n\n계속하려면 아래에 ‘탈퇴’라고 입력해 주세요.'),
+    h('div', {style:'margin-bottom:14px'}, input),
+    h('div', {class:'btn-row'}, h('button', {type:'button', class:'ghost', onclick:close}, '취소'), go));
+  $('#dialogBg').classList.add('show');
+  setTimeout(() => input.focus(), 50);
 }
 function openEmojiPicker(current, onPick){
   const d = $('#dialog'); d.innerHTML = '';
