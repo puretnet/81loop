@@ -340,6 +340,27 @@ html[data-theme="glass"] .credit{border-top-color:rgba(255,255,255,.6)}
 .dialog .btn-row{justify-content:flex-end}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:all .25s;z-index:80;white-space:nowrap}
 .toast.show{opacity:1;transform:translateX(-50%)}
+
+/* menus: one segmented style everywhere (v1.2) */
+.tabs{background:var(--soft);border-radius:11px;padding:3px;gap:2px;height:36px;box-sizing:border-box;align-items:stretch}
+.tab{display:flex;align-items:center;gap:6px;padding:0 14px;border-radius:8px;font-size:14px}
+.tab.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.qtabs{display:flex;gap:2px;background:var(--soft);border-radius:12px;padding:4px;margin-bottom:22px;overflow:visible}
+.qtab{display:block;white-space:nowrap;flex:1;border:0;background:none;padding:9px 6px;border-radius:9px;font-size:14px;color:var(--muted);text-align:center}
+.qtab.annual{flex:1.6}
+.qtab.on{background:var(--card);color:var(--ink);font-weight:600;border:0;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+@media (max-width:700px){
+  .tabs{width:100%;height:40px}
+  .tab{flex:1;justify-content:center;background:none}
+  .tab.on{background:var(--card)}
+  .qtabs{gap:1px;padding:3px}
+  .qtab{padding:8px 2px;font-size:13px}
+  .qtab .long{display:none}
+}
+html[data-theme="glass"] .tabs,html[data-theme="glass"] .qtabs{background:rgba(255,255,255,.35);border:1px solid rgba(255,255,255,.7);border-radius:999px;
+  -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-edge)}
+html[data-theme="glass"] .tabs > .tab.tab,html[data-theme="glass"] .qtabs > .qtab.qtab{background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:999px}
+html[data-theme="glass"] .tabs > .tab.tab.on,html[data-theme="glass"] .qtabs > .qtab.qtab.on{background:rgba(255,255,255,.88);color:var(--ink);border:0;box-shadow:0 2px 8px rgba(70,60,50,.12)}
 </style>
 </head>
 <body>
@@ -1123,7 +1144,7 @@ function toast(msg){
 /* ---------- review ---------- */
 function renderReview(){
   const tabs = h('div', {class:'qtabs'},
-    h('button', {type:'button', class:'qtab' + (ui.q === 'annual' ? ' on' : ''), onclick:() => { ui.q = 'annual'; renderMain(); }}, '✨ 연간 모아보기'),
+    h('button', {type:'button', class:'qtab annual' + (ui.q === 'annual' ? ' on' : ''), onclick:() => { ui.q = 'annual'; renderMain(); }}, '✨ 연간', h('span', {class:'long'}, ' 모아보기')),
     QS.map(q => h('button', {type:'button', class:'qtab' + (ui.q === q ? ' on' : ''), onclick:() => { ui.q = q; renderMain(); }}, QL[q])));
   return h('div', null, renderIntro('review'), tabs, ui.q === 'annual' ? renderAnnual() : renderQuarter(ui.q));
 }
